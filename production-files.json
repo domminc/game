@@ -1,0 +1,43 @@
+{
+  "captured_at": "2026-12-23T14:33:21.619167+00:00",
+  "source": "https://game.jejulands.com",
+  "kind": "Published frontend HTTP responses; not the original source tree",
+  "files": [
+    {
+      "path": "assets/index-D_ei5na6.css",
+      "bytes": 33935,
+      "sha256": "8e83328ca6f5a6219785328dc1183518fc75907e12ff0dfe27100f6c5e6cb456",
+      "source_url": "https://game.jejulands.com/assets/index-D_ei5na6.css"
+    },
+    {
+      "path": "assets/index-YnSr_j3d.js",
+      "bytes": 88325,
+      "sha256": "d320781a2712f2efda758939667b91c51d9102a437185834c4ffb6a7d1368348",
+      "source_url": "https://game.jejulands.com/assets/index-YnSr_j3d.js"
+    },
+    {
+      "path": "icon.svg",
+      "bytes": 518,
+      "sha256": "c8d333a206eb864b8bfc8f31b76398875f519da525775ef28a85e9af42af77b9",
+      "source_url": "https://game.jejulands.com/icon.svg"
+    },
+    {
+      "path": "index.html",
+      "bytes": 1024,
+      "sha256": "260fc5dd86f3dae35ef0eb32ee7b67d2e102fdc0315664078dd30413cc4282f1",
+      "source_url": "https://game.jejulands.com/"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 372,
+      "sha256": "3531cfebaf1830e190115f85a7313e0f4f9e1124c780edb16bb29158188a2ac9",
+      "source_url": "https://game.jejulands.com/manifest.webmanifest"
+    },
+    {
+      "path": "sw.js",
+      "bytes": 973,
+      "sha256": "bf0b0c40dba9aaadc2ad5cd72006332e390afdcc0b92477e262e9cc102ef3263",
+      "source_url": "https://game.jejulands.com/sw.js"
+    }
+  ]
+}
