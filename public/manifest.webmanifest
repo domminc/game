@@ -1,1 +1,1 @@
-{"name":"작은 과수원 · 과일 수영장","short_name":"작은 과수원","lang":"ko","description":"과일을 모으고 친구와 장식을 직접 배치하는 물놀이 정원","start_url":"/","scope":"/","display":"standalone","background_color":"#f6e8db","theme_color":"#f6e8db","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"name":"작은 과수원","short_name":"작은 과수원","lang":"ko","description":"과일을 모으고 친구와 장식을 직접 배치하는 우리 정원","start_url":"/","scope":"/","display":"standalone","background_color":"#fff5df","theme_color":"#fff5df","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

@@ -43,8 +43,13 @@ test("built game keeps progress, the star gift, shop and garden usable", { timeo
     await page.locator('[data-action="buy"][data-decor="flower"]').click();
     await page.locator('[data-action="buy-confirm"]').click();
     assert.equal((await saved()).coins, before - 30);
-    await page.locator('[data-action="coins"]').first().click();
-    assert.equal(await page.locator(".coin-packs button:disabled").count(), 3);
+    // 꾸미기 묶음은 판매 전 미리보기만 보여 주고, 결제로 이어지지 않는다.
+    await page.locator('.pack-feature [data-action="pack"]').click();
+    assert.equal(await page.locator("dialog .pending-chip").count(), 1);
+    await page.locator('dialog [data-action="parent"]').click();
+    await page.locator('dialog [data-action="purchase-check"]').click();
+    await page.locator('dialog [data-action="purchase-cancel"]').click();
+    assert.equal((await saved()).coins, before - 30);
     await page.locator('dialog .dialog-close').click();
 
     await page.locator('.bottom-nav [data-page="garden"]').click();
@@ -59,6 +64,7 @@ test("built game keeps progress, the star gift, shop and garden usable", { timeo
     await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2, { steps: 15 });
     await page.mouse.up();
     await page.locator("[data-placement]").waitFor();
+    assert.ok(await page.locator(".garden-viewport").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.locator('[data-action="garden-save"]').click();
     await page.reload();
     await page.locator("[data-placement]").waitFor();
@@ -69,8 +75,9 @@ test("built game keeps progress, the star gift, shop and garden usable", { timeo
     const layout = () => scene.locator("[data-placement]").evaluateAll(items =>
       items.map(item => [item.dataset.placement, item.style.left, item.style.top]));
     const gardenLayout = await layout();
-    assert.ok(await page.locator(".garden-viewport").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.locator('.bottom-nav [data-page="home"]').click();
+    assert.equal(await page.locator(".level-tile").count(), 20);
+    assert.equal(await page.locator(".level-tile.done").count(), 5);
     assert.equal(await scene.locator(".pool-base img").getAttribute("src"), background);
     assert.deepEqual(await layout(), gardenLayout);
     assert.deepEqual(errors, []);

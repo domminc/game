@@ -1,7 +1,6 @@
-import { clayArtwork, poolLandscape } from "./clay-art.js";
+import { clayArtwork, yardLandscape } from "./clay-art.js";
 import {
   fruitAndFriendArtwork,
-  waterwayArtwork,
   decorArtwork,
   icon,
 } from "./artwork.js";
@@ -23,7 +22,7 @@ import {
   shuffle,
   bestHint,
 } from "./game.ts";
-import { FRIENDS, SHOP_CATEGORIES, DECOR, COIN_PACKS, rewardCoins } from "./catalog.ts";
+import { FRIENDS, SHOP_CATEGORIES, DECOR, rewardCoins } from "./catalog.ts";
 import {
   freshSave,
   stars,
@@ -197,7 +196,9 @@ function navigate(e, t = !1) {
       );
       return;
     }
-    ((currentPage = e),
+    (dialog.open && dialog.close(),
+      e === "home" && (levelPage = null),
+      (currentPage = e),
       history.pushState(null, "", `#${currentPage}`),
       render(),
       window.scrollTo({
@@ -211,22 +212,63 @@ function navigate(e, t = !1) {
 }
 function renderNavigation() {
   return `<nav class="bottom-nav" aria-label="주 메뉴">${[
-    ["home", "water", "물놀이"],
-    ["garden", "flower", "꾸미기"],
-    ["friends", "heart", "친구들"],
+    ["home", "star", "놀이"],
+    ["garden", "flower", "정원"],
+    ["friends", "heart", "친구"],
     ["shop", "coin", "상점"],
   ]
-    .map(
-      ([e, t, r]) =>
-        `<button data-action="page" data-page="${e}" class="${currentPage === e || (currentPage === "play" && e === "home") ? "active" : ""}" ${currentPage === e ? 'aria-current="page"' : ""}><span>${artwork(t)}</span>${r}</button>`,
-    )
+    .map(([e, t, r]) => {
+      const l =
+        currentPage === e ||
+        ((currentPage === "play" || currentPage === "reward") && e === "home");
+      return `<button data-action="page" data-page="${e}" class="${l ? "active" : ""}" ${currentPage === e ? 'aria-current="page"' : ""}><span>${artwork(t)}</span>${r}</button>`;
+    })
     .join("")}</nav>`;
 }
+const backIcon =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// 판매 전 미리보기로만 보여 주는 꾸미기 묶음. 가격과 결제는 연결되어 있지 않다.
+const THEME_PACKS = [
+  {
+    id: "picnic",
+    name: "딸기빛 피크닉",
+    art: "picnicBasket",
+    text: "정원 배경 1종 + 피크닉 장식 3종",
+    set: "피크닉 꾸미기 세트",
+    lines: ["정원 배경 1종", "피크닉 장식 3종"],
+  },
+  {
+    id: "grape",
+    name: "포도빛 여름밤",
+    art: "grapeLantern",
+    text: "별빛 아래 보랏빛 정원",
+    set: "여름밤 꾸미기 세트",
+    lines: ["정원 배경 1종", "등불 장식 3종"],
+  },
+  {
+    id: "melon",
+    name: "수박 수영 파티",
+    art: "melonPool",
+    text: "친구들과 첨벙! 여름 물놀이",
+    set: "수영 파티 꾸미기 세트",
+    lines: ["정원 배경 1종", "물놀이 장식 3종"],
+  },
+];
+const LEVELS_PER_PAGE = 20;
+let levelPage = null;
 function renderHeader() {
-  return `<header class="topbar"><button class="brand" data-action="page" data-page="home"><span>${artwork("rabbit")}</span>작은 과수원</button><div class="top-controls"><div class="pocket" aria-label="코인 ${save.coins}, 별 ${stars(save)}"><button class="wallet-button" data-action="coins" aria-label="코인 ${save.coins}개. 코인 충전 안내">${artwork("coin")}<b id="coins">${save.coins}</b><span aria-hidden="true">+</span></button><span>${artwork("star")}<b id="stars">${stars(save)}</b></span></div><button class="icon-button" data-action="settings" aria-label="설정">${icon("settings")}</button></div></header>`;
+  const e = (t, r, l, a) =>
+    `<span class="stat-pill" role="img" aria-label="${r}"><span class="stat-art">${artwork(t)}</span><b ${a ? `id="${a}"` : ""}>${l}</b></span>`;
+  return `<header class="stats-bar">${currentPage === "home" ? "" : `<button class="round-button stats-back" data-action="page" data-page="home" aria-label="처음으로">${backIcon}</button>`}<button class="stats-brand" data-action="page" data-page="home"><span>${artwork("rabbit")}</span>작은 과수원</button><div class="stat-pills">${e("heart", "하트 제한 없음. 언제든 무료로 다시 도전해요", "∞")}${e("coin", `코인 ${save.coins}`, save.coins, "coins")}${e("star", `별 ${stars(save)}`, stars(save), "stars")}</div><div class="stats-links">${button("친구 도감", "page", "secondary", 'data-page="friends"')}${button("보호자", "parent", "secondary")}</div></header>`;
+}
+function renderTitleBar(e, t = "home") {
+  return `<div class="title-bar"><button class="round-button" data-action="page" data-page="${t}" aria-label="뒤로">${backIcon}</button><h1 tabindex="-1">${e}</h1><button class="round-button" data-action="settings" aria-label="설정">${artwork("gear")}</button></div>`;
+}
+function renderGardenCard(e = "우리 정원", t = !0) {
+  return `<div class="garden-card">${renderPool()}<span class="garden-chip">${e}</span>${t ? button("꾸미기", "edit", "secondary garden-edit") : ""}</div>`;
 }
 function renderPool(e = save.placements, t = !1) {
-  return `<div id="garden-stage" class="world ${t ? "editing" : ""} ${save.theme === "dusk" ? "dusk" : ""}" ${t ? 'tabindex="0" role="group" aria-label="정원 배치판. 친구와 장식을 끌어 옮기거나, 고른 뒤 놓을 곳을 누르세요. 방향키로도 옮길 수 있어요."' : 'role="img" aria-label="내가 꾸민 과일 수영장"'}><div class="pool-base"><img src="${poolLandscape}" alt="" draggable="false"></div>${e.map((r) => `<button class="placed ${selectedPlacementId === r.uid && editingGarden ? "selected" : ""}" data-placement="${r.uid}" style="left:${r.x}%;top:${r.y}%;--rotation:${r.rotation}deg;--scale:${r.scale}" aria-label="${escapeHtml(findDecor(r.decor).name)}${t ? " 선택하고 이동" : ""}" ${t ? "" : 'tabindex="-1"'}>${artwork(findDecor(r.decor).art)}</button>`).join("")}</div>`;
+  return `<div id="garden-stage" class="world ${t ? "editing" : ""} ${save.theme === "dusk" ? "dusk" : ""}" ${t ? 'tabindex="0" role="group" aria-label="정원 배치판. 친구와 장식을 끌어 옮기거나, 고른 뒤 놓을 곳을 누르세요. 방향키로도 옮길 수 있어요."' : 'role="img" aria-label="내가 꾸민 우리 정원"'}><div class="pool-base"><img src="${yardLandscape}" alt="" draggable="false"></div>${e.map((r) => `<button class="placed ${selectedPlacementId === r.uid && editingGarden ? "selected" : ""}" data-placement="${r.uid}" style="left:${r.x}%;top:${r.y}%;--rotation:${r.rotation}deg;--scale:${r.scale}" aria-label="${escapeHtml(findDecor(r.decor).name)}${t ? " 선택하고 이동" : ""}" ${t ? "" : 'tabindex="-1"'}>${artwork(findDecor(r.decor).art)}</button>`).join("")}</div>`;
 }
 function rememberCamera(e) {
   if (
@@ -267,7 +309,7 @@ function updatePanControls() {
   const a = document.querySelector(".pool-pan-tools p");
   a &&
     (a.textContent =
-      t > 1 ? "좌우로 밀면 수영장이 더 있어요" : "수영장 전체가 보이고 있어요");
+      t > 1 ? "좌우로 밀면 정원이 더 있어요" : "정원 전체가 보이고 있어요");
 }
 function revealSelectedPlacement() {
   if (!selectedPlacementId) return;
@@ -304,76 +346,150 @@ function resizePlacements() {
       (l.style.top = `${a.y}%`));
   }
 }
-function renderWaterway() {
+function renderLevelPanel() {
   const e =
       save.run?.status === "playing" ? save.run.level : unlockedLevel(save),
-    t = e === 1 ? [1, 2, 3] : e === 30 ? [28, 29, 30] : [e - 1, e, e + 1];
-  return `<div class="waterway">${waterwayArtwork}<div class="stepping-stones">${t.map((r) => `<button data-action="level" data-level="${r}" class="stone ${r === e ? "current" : ""} ${save.completed.includes(r) ? "done" : ""}" ${r > unlockedLevel(save) ? "disabled" : ""} aria-label="${r}레벨 ${r > unlockedLevel(save) ? "잠김" : save.completed.includes(r) ? "다시 하기" : "시작"}">${r > unlockedLevel(save) ? icon("lock") : r}</button>`).join("")}</div><button class="map-link" data-action="levels">물길 전체 보기 ${icon("arrow")}</button></div>`;
+    t = Math.ceil(30 / LEVELS_PER_PAGE);
+  levelPage === null && (levelPage = Math.floor((e - 1) / LEVELS_PER_PAGE));
+  levelPage = Math.max(0, Math.min(t - 1, levelPage));
+  const r = levelPage * LEVELS_PER_PAGE + 1,
+    l = Math.min(30, r + LEVELS_PER_PAGE - 1),
+    a = unlockedLevel(save),
+    i = `<span class="level-stars" aria-hidden="true">${artwork("star").repeat(3)}</span>`;
+  return `<section class="level-panel" aria-label="레벨 선택"><div class="level-pager"><button data-action="level-page" data-step="-1" aria-label="앞 레벨 보기" ${levelPage === 0 ? "disabled" : ""}>‹</button><h2>레벨 ${r} ~ ${l}</h2><button data-action="level-page" data-step="1" aria-label="다음 레벨 보기" ${levelPage >= t - 1 ? "disabled" : ""}>›</button></div><div class="level-tiles">${Array.from(
+    { length: l - r + 1 },
+    (s, n) => {
+      const o = r + n,
+        c = save.completed.includes(o),
+        d = o > a;
+      return `<button data-action="level" data-level="${o}" class="level-tile ${c ? "done" : ""} ${o === e ? "current" : ""} ${d ? "locked" : ""}" ${d ? "disabled" : ""} aria-label="${o}레벨 ${d ? "잠김" : c ? "다시 하기" : "시작"}">${d ? `<span class="level-lock">${artwork("lock")}</span>` : `<b>${o}</b>${c || o === e ? i : ""}`}</button>`;
+    },
+  ).join("")}</div></section>`;
 }
 function renderStarReward() {
   const e = starGiftProgress(save);
   if (!e.next)
-    return `<section class="star-reward all-earned"><span class="star-gift-art">${artwork("star")}</span><div><small>별 선물 ${e.earned}개를 모두 만났어요</small><b>우리 수영장을 더 채워 볼까요?</b><p>상점에 새로운 장식이 기다리고 있어요.</p></div></section>`;
+    return `<section class="star-card all-earned"><div class="star-track"><span style="width:100%"></span><b>별 선물 ${e.earned}개를 모두 받았어요</b></div><p>상점에서 새로운 장식을 골라 보세요.</p><span class="star-gift">${artwork("star")}</span></section>`;
   const t = findDecor(e.next.id);
-  return `<section class="star-reward" aria-label="별 15개마다 꾸미기 선물 한 개"><span class="star-gift-art">${artwork(t.art)}</span><div><small>별 15개마다 선물 1개</small><b>다음 선물 · ${t.name}</b><div class="star-progress-label"><span>별 ${e.remaining}개 더 모으면 받아요</span><strong>${e.progress} / 15</strong></div><progress class="star-progress" max="15" value="${e.progress}" aria-label="다음 선물까지 모은 별 ${e.progress}개, 목표 15개"></progress></div></section>`;
+  return `<section class="star-card" aria-label="별 15개마다 꾸미기 선물 한 개"><div class="star-track" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="${e.progress}" aria-label="다음 선물까지 모은 별"><span style="width:${Math.max(e.progress ? 8 : 0, (e.progress / 15) * 100)}%"></span><b>별 ${e.progress} / 15</b></div><p>별 ${e.remaining}개 더 모으면 ${t.name}${hasFinalConsonant(t.name) ? "을" : "를"} 받아요</p><span class="star-gift">${artwork(t.art)}</span></section>`;
+}
+function hasFinalConsonant(e) {
+  const t = e.charCodeAt(e.length - 1) - 44032;
+  return t >= 0 && t <= 11171 && t % 28 !== 0;
 }
 function renderHome() {
-  const e = FRIENDS.find((r) => !save.completed.includes(r.level)),
-    t = save.run?.status === "playing" ? save.run.level : unlockedLevel(save);
-  return `<div class="home-layout"><section class="world-column"><p class="eyebrow">첫 번째 물길</p><h1 tabindex="-1">과일 수영장</h1>${renderPool()}${save.completed.length ? "" : '<div class="invitation"><span>토끼 모모의</span><b>물놀이 초대</b></div>'}</section><section class="journey-column" aria-label="다음 물길">${renderWaterway()}${renderStarReward()}${e ? `<div class="next-friend"><span>${artwork(e.id)}</span><div><h2>${e.name}${e.id === "cat" ? "가" : "의"} ${e.id === "cat" ? "기다려요" : "초대장"}</h2><p>${e.level}레벨을 깨면 함께 놀 수 있어요</p></div></div>` : '<div class="next-friend"><span>' + artwork("heart") + "</span><div><h2>친구를 모두 만났어요</h2><p>정원에 친구들을 놓아 보세요.</p></div></div>"}<div class="continue-dock"><div><small>${save.run?.status === "playing" ? "이어서 놀아요" : "이어지는 물길"}</small><strong>레벨 ${t}</strong></div>${button("놀러 가기", "continue")}</div><button class="small-link" data-action="help">${icon("hint")} 처음이라면 놀이 방법</button><div class="home-decoration"><span>${artwork("flower")}</span><div><b>내 손으로 만드는 정원</b><p>${save.placements.length ? `${save.placements.length}개의 친구와 장식을 놓았어요.` : "선물로 받은 데이지를 직접 놓아 보세요."}</p><button class="text-button" data-action="edit">정원 꾸미기 ${icon("arrow")}</button></div></div></section></div>`;
+  const e = FRIENDS.find((a) => !save.completed.includes(a.level)),
+    t = save.run?.status === "playing" ? save.run.level : unlockedLevel(save),
+    r = FRIENDS.filter((a) => save.completed.includes(a.level)),
+    l = r.length
+      ? `<div class="friends-strip"><span class="strip-art">${r
+          .slice(-2)
+          .map((a) => artwork(a.id))
+          .join(
+            "",
+          )}</span><p>${r.length === 1 ? `${r[0].name}${hasFinalConsonant(r[0].name) ? "이" : "가"} 함께해요.` : `친구 ${r.length}명이 함께해요.`}</p>${button("정원 보기", "page", "secondary", 'data-page="garden"')}</div>`
+      : "";
+  return `<div class="home-grid"><section class="home-main"><h1 class="sr-only" tabindex="-1">작은 과수원</h1><div class="parent-row"><button class="quiet-link" data-action="parent"><span>${artwork("gear")}</span>보호자</button></div>${renderGardenCard()}${renderStarReward()}<div class="start-row">${button(`레벨 ${t} ${save.run?.status === "playing" ? "이어하기" : "시작"}`, "continue", "primary start-button")}</div>${l}</section><section class="home-side">${renderLevelPanel()}${e ? `<div class="info-card next-friend"><span class="info-art">${artwork(e.id)}</span><div><h2>다음 친구는 ${e.name}</h2><p>${e.level}레벨을 완료하면 정원에 찾아와요.</p><span class="free-chip">무료 레벨 보상</span></div></div>` : `<div class="info-card next-friend"><span class="info-art">${artwork("heart")}</span><div><h2>친구를 모두 만났어요</h2><p>정원에 친구들을 놓아 보세요.</p></div></div>`}<div class="info-card free-note"><h2><span>${artwork("heart")}</span>기다림 없이, 무료로 다시 도전해요.</h2><p>느긋한 모드에서는 횟수 제한도 없어요.</p><button class="quiet-link" data-action="help">처음이라면 놀이 방법 보기</button></div></section></div>`;
 }
 function renderPlay() {
   const e = save.run;
-  if (e.status === "lost")
-    return `<section class="outcome"><h1 tabindex="-1">한 번 더 해볼까요?</h1><div class="outcome-mascot">${artwork("chick")}</div><p>${collected(e)}개를 수확했어요. 다시 하기는 무료예요.</p>${button("무료로 다시 하기", "retry")}${button("횟수 제한 없이 놀기", "retry-cozy", "secondary")}</section>`;
+  if (e.status === "lost") {
+    const s = rules(e.level, e.size);
+    return `${renderTitleBar("다시 도전")}<section class="sheet-screen"><div class="sheet-card center"><div class="sheet-art">${artwork("chick")}</div><h2>한 번 더 해볼까요?</h2><p class="sheet-score">과일 ${collected(e)} / ${s.goal}</p><p>구매 없이 다시 도전할 수 있어요.<br>느긋한 모드에서는 횟수 제한도 없어요.</p></div><div class="sheet-actions">${button("무료로 다시 하기", "retry", "secondary big")}${button("횟수 제한 없이 놀기", "retry-cozy", "secondary")}</div></section>`;
+  }
   const t = rules(e.level, e.size),
     r = e.ice.filter(Boolean).length,
-    l = artwork(t.fruit),
-    a = `${FRUIT_NAMES[t.fruit]}만 모아요`,
-    i = `${FRUIT_NAMES[t.fruit]}만 수집 숫자가 올라가요. 다른 과일은 없애서 ${FRUIT_NAMES[t.fruit]}가 붙도록 길을 만들어요.`;
-  return `<div class="play-layout"><section class="play-column"><div class="play-heading"><button class="icon-button" data-action="page" data-page="home" aria-label="수영장으로">${icon("arrow")}</button><h1 tabindex="-1">레벨 ${e.level} · ${FRUIT_NAMES[t.fruit]} 수집</h1><button class="icon-button" data-action="levels" aria-label="단계 선택">${icon("album")}</button></div><div class="goal-bar"><span class="goal-art">${l}</span><span class="goal-count"><small>${a}</small><strong><b id="collected">${collected(e)}</b> / ${t.goal}</strong></span>${t.ice ? `<span class="ice-count" aria-label="남은 얼음 ${r}개">❄ <b>${r}</b></span>` : ""}<span class="turns"><small>${save.cozy ? "느긋한 모드" : "남은 횟수"}</small><strong id="moves">${save.cozy ? "∞" : e.moves}</strong></span></div><p class="board-guide">붙어 있는 같은 과일 2개 이상을 눌러요.</p><div class="board" id="board" aria-busy="false" style="--size:${e.size}" role="group" aria-label="과일 퍼즐. 같은 과일 두 개 이상을 누르세요.">${e.board.map((s, n) => `<button class="fruit-tile ${hintCells.includes(n) ? "hinted" : ""} ${e.ice[n] ? "iced" : ""} ${e.powers[n] ? "water-power" : ""}" data-action="tile" data-tile="${n}" data-fruit="${s}" aria-label="${Math.floor(n / e.size) + 1}행 ${(n % e.size) + 1}열 ${FRUIT_NAMES[s]}${e.powers[n] ? " 물방울. 직접 누르면 주변 과일도 함께 터져요." : ""}${e.ice[n] ? " 얼음" : ""}">${artwork(s)}${e.powers[n] ? `<span class="power" aria-hidden="true">${artwork("water")}</span><span class="power-caption" aria-hidden="true">물방울</span>` : ""}${e.ice[n] ? '<span class="frost" aria-hidden="true">❄</span>' : ""}</button>`).join("")}</div><div class="game-tools">${button(icon("hint") + " 힌트", "hint", "secondary")}${button(icon("shuffle") + " 섞기", "shuffle", "secondary")}${button(icon("sound") + (save.sound ? " 소리 켬" : " 소리 끔"), "sound", "secondary", `aria-pressed="${save.sound}"`)}</div><div class="buddy-tip"><span>${artwork("chick")}</span><p>${e.powers.some(Boolean) ? "파란 물방울을 직접 누르면 주변 과일도 함께 터져요. 수집은 목표 과일만 세어요." : i}${t.ice ? " 얼음도 모두 깨 주세요." : ""}</p></div></section></div>`;
+    l = e.powers.some(Boolean)
+      ? "파란 물방울을 직접 누르면 주변 과일도 함께 터져요."
+      : `붙어 있는 같은 과일을 톡!<br>2개 이상이면 함께 모을 수 있어요.`;
+  return `${renderTitleBar(`레벨 ${e.level}`)}<div class="play-grid"><section class="play-column"><div class="goal-card"><span class="goal-art">${artwork(t.fruit)}</span><span class="goal-count"><small>${FRUIT_NAMES[t.fruit]} 모으기</small><strong><b id="collected">${collected(e)}</b> / ${t.goal}</strong></span>${t.ice ? `<span class="goal-count ice-count" aria-label="남은 얼음 ${r}개"><small>남은 얼음</small><strong>❄ ${r}</strong></span>` : ""}<span class="goal-count turns"><small>${save.cozy ? "느긋한 모드" : "남은 횟수"}</small><strong id="moves">${save.cozy ? "∞" : e.moves}</strong></span></div><div class="board" id="board" aria-busy="false" style="--size:${e.size}" role="group" aria-label="과일 퍼즐. 같은 과일 두 개 이상을 누르세요.">${e.board.map((a, i) => `<button class="fruit-tile ${hintCells.includes(i) ? "hinted" : ""} ${e.ice[i] ? "iced" : ""} ${e.powers[i] ? "water-power" : ""}" data-action="tile" data-tile="${i}" data-fruit="${a}" aria-label="${Math.floor(i / e.size) + 1}행 ${(i % e.size) + 1}열 ${FRUIT_NAMES[a]}${e.powers[i] ? " 물방울. 직접 누르면 주변 과일도 함께 터져요." : ""}${e.ice[i] ? " 얼음" : ""}">${artwork(a)}${e.powers[i] ? `<span class="power" aria-hidden="true">${artwork("water")}</span><span class="power-caption" aria-hidden="true">물방울</span>` : ""}${e.ice[i] ? '<span class="frost" aria-hidden="true">❄</span>' : ""}</button>`).join("")}</div><div class="game-tools">${button("힌트", "hint", "secondary")}${button("섞기", "shuffle", "secondary")}${button(save.cozy ? "느긋하게 켬" : "느긋하게", "cozy", "secondary", `aria-pressed="${save.cozy}"`)}</div><div class="tip-card mobile-only"><span>${artwork("rabbit")}</span><p>${l}${t.ice ? " 얼음도 모두 깨 주세요." : ""}</p></div></section><aside class="play-side">${renderGardenCard("우리 정원", !1)}${renderStarReward()}<div class="info-card tip-wide"><span class="info-art">${artwork("rabbit")}</span><div><h2>같은 과일을 두 개 이상 톡!</h2><p>${FRUIT_NAMES[t.fruit]}만 수집 숫자가 올라가요.<br>방향키와 Enter로도 놀 수 있어요.</p></div></div>${button("우리 정원으로", "page", "secondary", 'data-page="garden"')}</aside></div>`;
 }
 function renderReward() {
   const e = save.run,
-    t = FRIENDS.find((a) => a.level === e.level),
+    t = FRIENDS.find((i) => i.level === e.level),
     r = lastAward?.first ?? !1,
-    l = (lastAward?.gifts ?? []).filter((a) => findDecor(a).cost > 0);
-  return `<section class="reward-screen"><h1 tabindex="-1">${r ? (t ? "새 친구를 만났어요" : "물길을 하나 더 열었어요!") : "다시 해내셨네요!"}</h1><div class="friend-ticket"><span class="ticket-label">${t ? "물놀이 친구증" : `${e.level}레벨 수확 기록`}</span><div class="ticket-portrait">${artwork(t?.id ?? "strawberry")}</div><h2>${t?.name ?? "달콤한 수확 성공"}</h2><p>${e.level}레벨 · ${collected(e)}개 수확</p><div class="ticket-rewards">${r ? `${artwork("coin")}<b>${rewardCoins(e.level)}</b>${artwork("star")}<b>3</b>` : "이미 최초 보상을 받은 물길이에요"}</div></div>${l.length ? `<div class="gift-list">${l.map((a) => `<span>${artwork(findDecor(a).art)}<b>${findDecor(a).name}</b></span>`).join("")}</div><p class="reward-note">선물은 보관함에 있어요. 원하는 자리에 직접 놓아 보세요.</p>` : ""}${r ? renderStarReward() : ""}<div class="reward-actions">${(lastAward?.gifts.length ?? 0) > 0 ? button(l.length ? "선물 배치하기" : "친구 배치하기", "place-gift") : ""}${e.level < 30 ? button("다음 물길로", "next", "secondary") : button("우리 정원으로", "page", "secondary", 'data-page="garden"')}</div></section>`;
+    l = (lastAward?.gifts ?? []).filter((i) => findDecor(i).cost > 0),
+    a = t && r;
+  return `${renderTitleBar(`레벨 ${e.level} 완료`)}<section class="sheet-screen"><div class="sheet-card center reward-card"><div class="reward-stars" aria-label="별 3개">${artwork("star").repeat(3)}</div><h2>${a ? "새 친구가 왔어요!" : r ? "레벨을 완료했어요!" : "다시 해냈어요!"}</h2><div class="sheet-art">${artwork(a ? t.id : rules(e.level, e.size).fruit)}</div><h3>${a ? t.name : `${FRUIT_NAMES[rules(e.level, e.size).fruit]} ${collected(e)}개 수확`}</h3><p class="reward-coins">${r ? `<span>${artwork("coin")}</span>코인 ${rewardCoins(e.level)} + 별 3` : "이미 보상을 받은 레벨이에요"}</p>${l.length ? `<div class="gift-list">${l.map((i) => `<span>${artwork(findDecor(i).art)}<b>${findDecor(i).name}</b></span>`).join("")}</div>` : ""}<p class="reward-note">${a ? `정원에서 ${t.name.split(" ").pop()}를 만나 보세요.` : l.length ? "별 선물은 보관함에 있어요. 정원에 직접 놓아 보세요." : "모은 코인으로 정원을 꾸며 보세요."}</p></div><div class="sheet-actions">${(lastAward?.gifts.length ?? 0) > 0 ? button(a ? `${t.name.split(" ").pop()} 만나러 가기` : "선물 놓으러 가기", "place-gift", "primary") : ""}${e.level < 30 ? button("다음 레벨", "next", "primary big") : button("우리 정원으로", "page", "primary big", 'data-page="garden"')}</div></section>`;
 }
 function renderGarden() {
-  const e = editingGarden ? draftPlacements : save.placements,
+  if (!editingGarden) {
+    const s = FRIENDS.filter((n) => save.completed.includes(n.level));
+    return `${renderTitleBar("우리 정원")}<div class="garden-grid"><section class="garden-main">${renderGardenCard()}${renderStarReward()}</section><section class="garden-side"><div class="info-card friends-card"><span class="strip-art">${(s.length ? s.slice(0, 3) : FRIENDS.slice(0, 1)).map((n) => artwork(n.id)).join("")}</span><h2>${s.length ? `친구 ${s.length}명과<br>함께 놀아요` : "1레벨을 깨면<br>토끼 모모가 와요"}</h2></div><div class="two-buttons">${button("친구 도감", "page", "secondary", 'data-page="friends"')}${button("수영장 미리보기", "pool-preview", "secondary")}</div><div class="quiet-row"><button class="quiet-link" data-action="theme">${save.theme === "day" ? "저녁 색 보기" : "햇살 색 보기"}</button><button class="quiet-link" data-action="export">정원 백업</button></div></section></div>`;
+  }
+  const e = draftPlacements,
     t = e.find((l) => l.uid === selectedPlacementId),
     r = DECOR.filter((l) =>
       inventoryTab === "friends"
         ? l.cost === 0
         : l.cost > 0 && save.inventory[l.id] > 0,
     );
-  return `<div class="page-title"><div><p class="eyebrow">내 손으로 만드는 물놀이 정원</p><h1 tabindex="-1">우리 정원</h1></div>${editingGarden ? button("배치 저장", "garden-save") : button("꾸미기 시작", "edit")}</div><div class="garden-layout"><section class="garden-canvas"><div class="garden-caption" role="status">${editingGarden ? (selectedInventoryItem ? `${findDecor(selectedInventoryItem).name} · 끌어 놓거나 놓을 곳을 누르세요` : t ? `${findDecor(t.decor).name} · 끌어서 옮겨 보세요` : "보관함의 그림을 정원으로 끌어 놓아 보세요") : "보관함의 그림을 끌어 놓고, 정원 안에서도 끌어 옮겨요."}</div><div class="garden-viewport" tabindex="0" role="region" aria-label="내가 꾸미는 과일 수영장">${renderPool(e, editingGarden)}</div><div class="pool-pan-tools"><button class="icon-button" data-action="pool-pan-left" aria-label="수영장 왼쪽 보기">${icon("arrow")}</button><p>좌우로 밀면 수영장이 더 있어요</p><button class="icon-button" data-action="pool-pan-right" aria-label="수영장 오른쪽 보기">${icon("arrow")}</button></div>${editingGarden ? `<div class="edit-tools">${button(icon("shuffle") + " 회전", "rotate", "secondary", selectedPlacementId ? "" : "disabled")}${button("작게", "smaller", "secondary", selectedPlacementId ? "" : "disabled")}${button("크게", "larger", "secondary", selectedPlacementId ? "" : "disabled")}${button("보관함으로", "remove", "secondary", selectedPlacementId ? "" : "disabled")}</div><div class="edit-secondary">${button("되돌리기", "undo", "quiet", undoHistory.length ? "" : "disabled")}${button("추천 배치", "recommend", "quiet")}${button("편집 취소", "garden-cancel", "quiet")}</div>` : `<div class="garden-options">${button(save.theme === "day" ? "저녁 색 보기" : "햇살 색 보기", "theme", "secondary")}${button("친구 만나기", "page", "secondary", 'data-page="friends"')}${button("정원 백업", "export", "secondary")}</div>`}</section><aside class="inventory"><div class="inventory-top"><h2>내 보관함</h2><span>${e.length} / 40 배치</span></div><div class="segmented"><button data-action="inventory-tab" data-tab="decor" class="${inventoryTab === "decor" ? "active" : ""}">장식</button><button data-action="inventory-tab" data-tab="friends" class="${inventoryTab === "friends" ? "active" : ""}">친구</button></div><div class="inventory-grid">${r.map((l) => `<button class="inventory-item ${selectedInventoryItem === l.id ? "chosen" : ""} ${save.inventory[l.id] ? "" : "not-owned"}" data-action="pick" data-decor="${l.id}" ${save.inventory[l.id] ? "" : "disabled"}><span class="inventory-art">${artwork(l.art)}</span><b>${l.name}</b><small>${save.inventory[l.id] ? `${available(save, l.id, e)}개 꺼낼 수 있어요` : l.level ? `${l.level}레벨 완료 후` : "상점에서 만나요"}</small></button>`).join("")}</div>${button("코인으로 장식 고르기", "page", "secondary", 'data-page="shop"')}<p class="small">저장하기 전에는 자유롭게 되돌릴 수 있어요. 추천 배치도 직접 누를 때만 적용돼요.</p></aside></div>`;
+  return `<div class="edit-head"><button class="quiet-link" data-action="page" data-page="home">‹ 우리 정원</button><div><h1 tabindex="-1">감귤 마당</h1><span>정원 꾸미기</span></div></div><div class="garden-layout"><section class="garden-canvas"><div class="garden-viewport" tabindex="0" role="region" aria-label="내가 꾸미는 우리 정원">${renderPool(e, !0)}</div><div class="pool-pan-tools"><button class="icon-button" data-action="pool-pan-left" aria-label="정원 왼쪽 보기">${icon("arrow")}</button><p>좌우로 밀면 정원이 더 있어요</p><button class="icon-button" data-action="pool-pan-right" aria-label="정원 오른쪽 보기">${icon("arrow")}</button></div><div class="edit-guide" role="status"><h2>${selectedInventoryItem ? "어디에 놓을까요?" : t ? `${findDecor(t.decor).name}${hasFinalConsonant(findDecor(t.decor).name) ? "을" : "를"} 골랐어요` : "장식 고르기"}</h2><p>${selectedInventoryItem ? "마당에서 놓을 자리를 눌러 주세요. 끌어다 놓아도 돼요." : t ? "끌어서 옮기거나 아래 단추로 돌리고 크기를 바꿔요." : "마당에 놓고 싶은 장식을 골라 주세요."}</p></div><div class="edit-tools" ${selectedPlacementId ? "" : "hidden"}>${button("회전", "rotate", "secondary", selectedPlacementId ? "" : "disabled")}${button("작게", "smaller", "secondary", selectedPlacementId ? "" : "disabled")}${button("크게", "larger", "secondary", selectedPlacementId ? "" : "disabled")}${button("보관함으로", "remove", "secondary", selectedPlacementId ? "" : "disabled")}</div></section><aside class="inventory"><div class="inventory-top"><h2>내 보관함</h2><span>${e.length} / 40 배치</span></div><div class="segmented"><button data-action="inventory-tab" data-tab="decor" class="${inventoryTab === "decor" ? "active" : ""}">장식</button><button data-action="inventory-tab" data-tab="friends" class="${inventoryTab === "friends" ? "active" : ""}">친구</button></div><div class="inventory-grid">${r.map((l) => `<button class="inventory-item ${selectedInventoryItem === l.id ? "chosen" : ""} ${save.inventory[l.id] ? "" : "not-owned"}" data-action="pick" data-decor="${l.id}" ${save.inventory[l.id] ? "" : "disabled"}><span class="inventory-art">${artwork(l.art)}</span><b>${l.name}</b><small>${save.inventory[l.id] ? `${available(save, l.id, e)}개 남음` : `${l.level}레벨에 만나요`}</small></button>`).join("")}</div><div class="edit-finish">${button("배치 완료", "garden-save", "primary")}<div class="edit-secondary">${button("되돌리기", "undo", "quiet", undoHistory.length ? "" : "disabled")}${button("추천 배치", "recommend", "quiet")}${button("편집 취소", "garden-cancel", "quiet")}</div>${button("코인으로 장식 고르기", "page", "secondary", 'data-page="shop"')}</div></aside></div>`;
 }
 function renderFriends() {
-  return `<div class="page-title"><div><p class="eyebrow">만남은 모두 무료 레벨 보상이에요</p><h1 tabindex="-1">물놀이 친구들</h1></div><span class="count-badge">${FRIENDS.filter((e) => save.completed.includes(e.level)).length} / 6</span></div><div class="friend-grid">${FRIENDS.map(
-    (e) => {
-      const t = save.completed.includes(e.level);
-      return `<article class="friend-card ${t ? "" : "locked"}"><span class="portrait">${artwork(e.id)}</span><h2>${e.name}</h2><p>${e.text}</p><span class="friend-level">${e.level}레벨 ${t ? "함께하는 중" : "완료 보상"}</span>${t ? button("정원에 놓기", "friend-place", "secondary", `data-decor="${e.id}"`) : button(icon("lock") + " 기다리는 중", "noop", "quiet", "disabled")}</article>`;
+  const e = FRIENDS.filter((t) => save.completed.includes(t.level)).length;
+  return `${renderTitleBar("친구 도감")}<p class="page-lead">${e ? `${e}명의 친구가 정원에서 기다려요` : "레벨을 깨면 친구가 정원에 찾아와요"}</p><div class="friend-grid">${FRIENDS.map(
+    (t) => {
+      const r = save.completed.includes(t.level);
+      return `<button class="friend-card ${r ? "" : "locked"}" data-action="friend-place" data-decor="${t.id}" ${r ? "" : "disabled"} aria-label="${t.name}. ${r ? "함께하는 중. 정원에 놓기" : `${t.level}레벨에 만나요`}"><span class="portrait">${artwork(t.id)}</span><b>${t.name}</b><small>${r ? `${t.level}레벨 · 함께해요` : `${t.level}레벨에 만나요`}</small></button>`;
     },
-  ).join("")}</div>`;
+  ).join("")}</div><p class="page-note">친구는 모두 무료 레벨 보상이에요. 함께하는 친구를 누르면 정원에 놓을 수 있어요.</p>`;
+}
+function renderPackScene(e) {
+  return `<div class="pack-scene"><img src="${yardLandscape}" alt="" draggable="false"><span class="pack-scene-art">${artwork(e.art)}</span><span class="garden-chip">${e.name}</span></div>`;
 }
 function renderShop() {
-  const e = DECOR.filter((r) => r.cost > 0),
-    t = e.filter((r) => shopCategory === "all" || r.category === shopCategory);
-  return `<div class="page-title"><div><p class="eyebrow">골라서 만드는 나만의 수영장</p><h1 tabindex="-1">작은 상점 <span class="shop-total">${e.length}종</span></h1></div><button class="count-badge" data-action="coins" aria-label="코인 충전 안내">${artwork("coin")} ${save.coins} <span aria-hidden="true">+</span></button></div><p class="shop-description">별 15개마다 꾸미기 선물 하나. 더 놓고 싶은 장식은 코인으로 골라요.</p><nav class="shop-filters" aria-label="장식 종류"><button data-action="shop-filter" data-category="all" class="${shopCategory === "all" ? "active" : ""}" aria-pressed="${shopCategory === "all"}">전체 ${e.length}</button>${SHOP_CATEGORIES.map((r) => `<button data-action="shop-filter" data-category="${r.id}" class="${shopCategory === r.id ? "active" : ""}" aria-pressed="${shopCategory === r.id}">${r.name} ${e.filter((l) => l.category === r.id).length}</button>`).join("")}</nav><div class="shop-grid">${t
-    .map((r) => {
-      const l = r.level > 0 && !save.completed.includes(r.level);
-      return `<article class="shop-item ${l ? "locked" : ""}"><div class="shop-art">${artwork(r.art)}</div><h2>${r.name}</h2><p>${r.text}</p><span class="shop-owned">${l ? `${r.level}레벨 완료 후 구매 가능` : `${save.inventory[r.id]}개 보유`}</span>${button(`${artwork("coin")} ${r.cost.toLocaleString("ko-KR")} 코인 · 구매`, "buy", "secondary", `data-decor="${r.id}" ${l || save.coins < r.cost || save.inventory[r.id] >= 99 ? "disabled" : ""}`)}</article>`;
-    })
+  const e = DECOR.filter((l) => l.cost > 0),
+    t = e.filter((l) => shopCategory === "all" || l.category === shopCategory),
+    r = THEME_PACKS[0];
+  return `${renderTitleBar("작은 상점")}<div class="shop-layout"><section class="shop-packs"><div class="info-card pack-feature">${renderPackScene(r)}<h2>${r.name}</h2><p>${r.text}</p><div class="pack-status"><span class="pending-chip">판매 준비 중</span><b>가격 미정</b></div>${button("구성 살펴보기", "pack", "secondary", `data-pack="${r.id}"`)}</div>${THEME_PACKS.slice(
+    1,
+  )
+    .map(
+      (l) =>
+        `<button class="info-card pack-row" data-action="pack" data-pack="${l.id}"><span class="info-art">${artwork(l.art)}</span><span><b>${l.name}</b><small>${l.text}</small></span></button>`,
+    )
     .join(
       "",
-    )}</div><section class="coin-store-preview"><div><p class="eyebrow">조금 더 꾸미고 싶을 때</p><h2>코인 주머니</h2><p>레벨을 깨서 코인을 모으거나, 코인 상품을 골라요.</p><span class="store-pending">실제 코인 구매는 준비 중이에요</span></div>${button("코인 상품 보기", "coins", "secondary")}</section>`;
+    )}<p class="page-note">기본 퍼즐과 친구 보상은 모두 무료예요.</p></section><section class="shop-decor"><div class="shop-head"><h2>코인으로 고르는 장식 <span class="shop-total">${e.length}종</span></h2><p>레벨을 깨고 모은 코인으로 골라요.</p></div><nav class="shop-filters" aria-label="장식 종류"><button data-action="shop-filter" data-category="all" class="${shopCategory === "all" ? "active" : ""}" aria-pressed="${shopCategory === "all"}">전체 ${e.length}</button>${SHOP_CATEGORIES.map((l) => `<button data-action="shop-filter" data-category="${l.id}" class="${shopCategory === l.id ? "active" : ""}" aria-pressed="${shopCategory === l.id}">${l.name} ${e.filter((a) => a.category === l.id).length}</button>`).join("")}</nav><div class="shop-grid">${t
+    .map((l) => {
+      const a = l.level > 0 && !save.completed.includes(l.level);
+      return `<article class="shop-item ${a ? "locked" : ""}"><div class="shop-art">${artwork(l.art)}</div><h3>${l.name}</h3><span class="shop-owned">${a ? `${l.level}레벨 완료 후` : `${save.inventory[l.id]}개 보유`}</span>${button(`<span class="coin-art">${artwork("coin")}</span>${l.cost.toLocaleString("ko-KR")}`, "buy", "secondary", `data-decor="${l.id}" aria-label="${l.name} ${l.cost} 코인으로 구매" ${a || save.coins < l.cost || save.inventory[l.id] >= 99 ? "disabled" : ""}`)}</article>`;
+    })
+    .join("")}</div></section></div>`;
 }
-function openCoinShop() {
+function openPack(e) {
+  const t = THEME_PACKS.find((r) => r.id === e) ?? THEME_PACKS[0];
   openDialog(
-    "코인 충전",
-    `<p>꾸미기 아이템을 고르는 데 사용하는 코인이에요. 구매한 아이템의 모습과 가격을 먼저 확인할 수 있어요.</p><div class="coin-packs">${COIN_PACKS.map((e) => `<button class="coin-pack" disabled><span>${artwork("coin")}</span><b>${e.coins.toLocaleString("ko-KR")} 코인</b><strong>예정 가격 ${e.amount.toLocaleString("ko-KR")}원</strong><small>${e.name} · 판매 준비 중</small></button>`).join("")}</div><p class="purchase-note">현재 실제 결제와 코인 지급은 진행되지 않아요. 구매는 보호자 또는 성인이 직접 진행해 주세요. 기본 퍼즐과 별 선물은 무료예요.</p>${button("보호자 구매 안내", "parent", "secondary")}${button("돌아가기", "close", "quiet")}`,
+    t.name,
+    `${renderPackScene(t)}<h3 class="sheet-title">${t.set}</h3><p class="sheet-lines">${t.lines.join("<br>")}</p><span class="pending-chip wide">판매 준비 중 · 가격 미정</span><p class="small">1회 구매 예정 · 정기 결제 없음<br>구성은 출시 전 달라질 수 있어요.</p>${button("보호자 구매 안내", "parent", "secondary")}${button("상점으로", "close", "secondary")}`,
+  );
+}
+function openPurchaseCheck() {
+  const e = THEME_PACKS[0];
+  openDialog(
+    "구매 전 확인",
+    `<div class="check-head"><span>${artwork("strawberry")}</span><b>${e.name}</b></div><p class="sheet-lines">정원 배경 1종 + 장식 3종</p><div class="price-box"><small>최종 결제금액</small><b>가격 미정</b></div><p class="small">1회 구매 예정 · 정기 결제 없음<br>판매처와 환불 안내는 출시 전 확정해요.</p><span class="pending-chip wide">지금은 판매 전이에요</span>${button("취소하고 돌아가기", "purchase-cancel", "secondary")}`,
+  );
+}
+function openPurchaseCancelled() {
+  openDialog(
+    "구매 취소",
+    `<div class="modal-mascot">${artwork("cat")}</div><h3 class="sheet-title center">구매를 취소했어요</h3><p>청구된 금액은 없어요.<br>정원과 퍼즐은 그대로 즐길 수 있어요.</p>${button("다시 놀러 가기", "page", "primary", 'data-page="home"')}`,
+  );
+}
+function openPoolPreview() {
+  const e = save.completed.includes(12),
+    t = FRIENDS.filter((r) => save.completed.includes(r.level)).slice(0, 3);
+  openDialog(
+    "수영장 미리보기",
+    `<div class="pool-preview">${artwork("melonPool")}${t.map((r, l) => `<button class="pool-friend spot-${l}" data-action="greet" data-friend="${r.id}" aria-label="${r.name}에게 인사하기">${artwork(r.id)}</button>`).join("")}</div><h3 class="sheet-title">친구들과 다 함께 첨벙!</h3><p>${e ? "수박 수영장이 열렸어요." : "12레벨을 완료하면 열려요."}<br>물 위의 친구를 누르면 인사를 나눠요.</p><span class="free-chip wide">무료 레벨 달성 보상</span>${button("우리 정원으로", "close", "secondary")}`,
+  );
+}
+function openConnectionCheck() {
+  openDialog(
+    "연결 확인",
+    `<div class="modal-mascot">${artwork("rabbit")}</div><h3 class="sheet-title center">연결을 잠깐 놓쳤어요</h3><p>이 기기의 기록으로 계속 놀 수 있어요.<br>연결되면 보상을 다시 확인할게요.</p>${button("연결 다시 확인", "reconnect", "secondary")}${button("계속 놀기", "close", "secondary")}`,
   );
 }
 function render() {
@@ -384,7 +500,10 @@ function render() {
     app.setAttribute("aria-busy", String(starting)),
     (document.documentElement.dataset.page = currentPage),
     (document.documentElement.dataset.theme = save.theme),
-    (app.innerHTML = `<div class="shell">${renderHeader()}<main id="main">${{
+    (document.documentElement.dataset.editing = String(
+      currentPage === "garden" && editingGarden,
+    )),
+    (app.innerHTML = `<div class="awning" aria-hidden="true"></div><div class="frame">${renderHeader()}<main id="main">${{
       home: renderHome,
       play: renderPlay,
       reward: renderReward,
@@ -824,15 +943,17 @@ function openHelp() {
   );
 }
 function openSettings() {
+  const e = (t, r, l, a, i = "") =>
+    `<label class="setting-row"><span><b>${r}</b><small>${l}</small></span><input id="${t}" type="checkbox" role="switch" ${a ? "checked" : ""} ${i}></label>`;
   openDialog(
-    "편안하게 놀아요",
-    `<label class="setting-row"><span><b>느긋한 모드</b><small>횟수 제한 없이 즐겨요</small></span><input id="cozy-setting" type="checkbox" role="switch" ${save.cozy ? "checked" : ""}></label><label class="setting-row"><span><b>큰 터치 모드</b><small>다음 판부터 5 × 5로 놀아요</small></span><input id="big-setting" type="checkbox" role="switch" ${save.big ? "checked" : ""}></label><label class="setting-row"><span><b>효과음</b><small>수확할 때 작은 소리가 나요</small></span><input id="sound-setting" type="checkbox" role="switch" ${save.sound ? "checked" : ""}></label><p class="small">${cloudSave.active ? "연결해서 저장돼요. 같은 브라우저에서 이어 놀 수 있어요." : "지금은 이 브라우저에 저장돼요."} 다른 기기에서 이어하기는 준비 중이에요.</p>${button("설정 저장", "save-settings")}`,
+    "편안한 놀이",
+    `<div class="setting-list">${e("cozy-setting", "느긋한 모드", "횟수 제한 없이", save.cozy)}${e("big-setting", "큰 터치 모드", "작은 화면은 5 × 5", save.big)}${e("sound-setting", "효과음", "수확할 때 작은 소리", save.sound)}${e("motion-setting", "움직임 줄이기", "기기 설정에 맞게", matchMedia("(prefers-reduced-motion: reduce)").matches, "disabled")}</div><p class="small">${cloudSave.active ? "연결해서 저장돼요." : "지금은 이 브라우저에 저장돼요."} 큰 터치 모드는 다음 판부터 바뀌어요.</p>${button("이대로 놀기", "save-settings", "secondary")}`,
   );
 }
 function openParentGuide() {
   openDialog(
-    "보호자 구매 안내",
-    `<div class="modal-mascot">${artwork("rabbit")}</div><p>기본 퍼즐과 친구, 별 15개마다 받는 꾸미기 선물은 무료예요. 상점의 아이템은 레벨 보상으로 모은 코인으로도 고를 수 있어요.</p><p>코인 상품은 아직 판매하지 않아요. 판매를 시작하면 보호자 또는 성인이 상품과 금액을 확인한 뒤 직접 결제해 주세요. 지금은 카드 입력이나 결제를 진행하지 않아요.</p>${button("확인했어요", "close")}`,
+    "보호자 확인",
+    `<div class="modal-mascot">${artwork("rabbit")}</div><h3 class="sheet-title center">보호자와 함께해요</h3><p>상품 구매와 계정 변경은<br>보호자 계정 확인 후 이용할 수 있어요.</p><p class="free-line"><span>${artwork("heart")}</span><b>기본 퍼즐은 계속 무료예요</b></p><p>카드 정보는 게임에 저장하지 않아요.<br>지금은 상품을 판매하지 않아요.</p>${button("보호자 확인", "purchase-check", "primary")}${button("놀이로 돌아가기", "close", "secondary")}<button class="quiet-link center" data-action="privacy">개인정보 안내 보기</button>`,
   );
 }
 async function handleClick(e) {
@@ -841,7 +962,7 @@ async function handleClick(e) {
   const r = t.closest("[data-placement]");
   if (r && currentPage === "garden") {
     if (!editingGarden) {
-      toast("꾸미기 시작을 누르면 옮길 수 있어요.");
+      toast("꾸미기를 누르면 옮길 수 있어요.");
       return;
     }
     ((selectedPlacementId = r.dataset.placement),
@@ -1014,7 +1135,7 @@ async function handleClick(e) {
       DECOR.some((i) => i.id === a.decor) && chooseInventory(a.decor);
       break;
     case "garden-save":
-      (await saveGarden()) && (render(), toast("정원을 저장했어요."));
+      (await saveGarden()) && (render(), toast("정원에 놓았어요. 배치한 모습을 확인하세요."));
       break;
     case "garden-cancel":
       ((editingGarden = !1),
@@ -1073,8 +1194,59 @@ async function handleClick(e) {
       break;
     }
     case "coins":
-      openCoinShop();
+    case "pack":
+      openPack(a.pack);
       break;
+    case "purchase-check":
+      openPurchaseCheck();
+      break;
+    case "purchase-cancel":
+      openPurchaseCancelled();
+      break;
+    case "pool-preview":
+      openPoolPreview();
+      break;
+    case "greet": {
+      const i = FRIENDS.find((s) => s.id === a.friend);
+      i && toast(`${i.name}: 안녕! 같이 놀자!`);
+      break;
+    }
+    case "reconnect":
+      location.reload();
+      break;
+    case "level-page":
+      ((levelPage = (levelPage ?? 0) + Number(a.step)), render());
+      break;
+    case "cozy": {
+      const i = !save.cozy;
+      if (cloudSave.active) {
+        if (
+          !(await runCloudAction({
+            type: "settings",
+            cozy: i,
+            big: save.big,
+            sound: save.sound,
+          }))
+        )
+          break;
+      } else
+        ((save.cozy = i),
+          save.run &&
+            save.run.status !== "won" &&
+            (save.run.status = i
+              ? "playing"
+              : save.run.moves === 0
+                ? "lost"
+                : "playing"));
+      (persistSave(),
+        render(),
+        toast(
+          i
+            ? "느긋한 모드예요. 횟수 제한 없이 놀아요."
+            : "남은 횟수 안에 과일을 모아 보세요.",
+        ));
+      break;
+    }
     case "shop-filter":
       (a.category === "all" ||
         SHOP_CATEGORIES.some((i) => i.id === a.category)) &&
@@ -1266,7 +1438,7 @@ busy = !0;
     persistSave(),
     cloudSave.active &&
       !cloudSave.connected &&
-      toast("저장 연결을 확인해 주세요. 기록을 불러오면 다시 놀 수 있어요."));
+      openConnectionCheck());
 })();
 "serviceWorker" in navigator &&
   navigator.serviceWorker.register("/sw.js").catch(() => {});
