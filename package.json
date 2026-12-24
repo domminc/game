@@ -1,0 +1,24 @@
+{
+  "name": "little-orchard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test tests/game.test.mjs",
+    "test:browser": "node --test tests/browser.test.mjs",
+    "dev:worker": "wrangler dev",
+    "check:worker": "wrangler deploy --dry-run"
+  },
+  "dependencies": { "pg": "^8.23.1" },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4",
+    "@types/pg": "^8",
+    "playwright-core": "^1",
+    "typescript": "^5.9",
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
+  }
+}
