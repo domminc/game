@@ -2544,3 +2544,11 @@ dialog .purchase-note {
     display: none;
   }
 }
+
+/* The courtyard and pool share the same warm daylight as the clay pieces. */
+:root { background-color: #fff5df; --paper: #fff9ed; --teal: #30664f; }
+.pool-base { border-radius: inherit; overflow: hidden; }
+.pool-base > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.world.dusk .pool-base > img { filter: brightness(.84) saturate(.86); }
+.board { background-color: #386e56; box-shadow: inset 0 3px 5px #203a2c55, 0 3px 8px #563e221a; }
+.button.primary { background: #a74430; color: #fffaf0; }

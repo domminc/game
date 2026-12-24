@@ -1,6 +1,6 @@
+import { clayArtwork, poolLandscape, yardLandscape } from "./clay-art.js";
 import {
   fruitAndFriendArtwork,
-  widePoolArtwork,
   waterwayArtwork,
   decorArtwork,
   icon,
@@ -107,7 +107,7 @@ const dialog = document.querySelector("#dialog"),
         })[t],
     ),
   artwork = (e) =>
-    (
+    clayArtwork(e) ?? (
       decorArtwork[e] ??
       fruitAndFriendArtwork[e] ??
       fruitAndFriendArtwork.flower
@@ -226,7 +226,7 @@ function renderHeader() {
   return `<header class="topbar"><button class="brand" data-action="page" data-page="home"><span>${artwork("rabbit")}</span>작은 과수원</button><div class="top-controls"><div class="pocket" aria-label="코인 ${save.coins}, 별 ${stars(save)}"><button class="wallet-button" data-action="coins" aria-label="코인 ${save.coins}개. 코인 충전 안내">${artwork("coin")}<b id="coins">${save.coins}</b><span aria-hidden="true">+</span></button><span>${artwork("star")}<b id="stars">${stars(save)}</b></span></div><button class="icon-button" data-action="settings" aria-label="설정">${icon("settings")}</button></div></header>`;
 }
 function renderPool(e = save.placements, t = !1) {
-  return `<div id="garden-stage" class="world ${t ? "editing" : ""} ${save.theme === "dusk" ? "dusk" : ""}" ${t ? 'tabindex="0" role="group" aria-label="정원 배치판. 친구와 장식을 끌어 옮기거나, 고른 뒤 놓을 곳을 누르세요. 방향키로도 옮길 수 있어요."' : 'role="img" aria-label="내가 꾸민 과일 수영장"'}><div class="pool-base">${widePoolArtwork}</div>${e.map((r) => `<button class="placed ${selectedPlacementId === r.uid && editingGarden ? "selected" : ""}" data-placement="${r.uid}" style="left:${r.x}%;top:${r.y}%;--rotation:${r.rotation}deg;--scale:${r.scale}" aria-label="${escapeHtml(findDecor(r.decor).name)}${t ? " 선택하고 이동" : ""}" ${t ? "" : 'tabindex="-1"'}>${artwork(findDecor(r.decor).art)}</button>`).join("")}</div>`;
+  return `<div id="garden-stage" class="world ${t ? "editing" : ""} ${save.theme === "dusk" ? "dusk" : ""}" ${t ? 'tabindex="0" role="group" aria-label="정원 배치판. 친구와 장식을 끌어 옮기거나, 고른 뒤 놓을 곳을 누르세요. 방향키로도 옮길 수 있어요."' : 'role="img" aria-label="내가 꾸민 과일 수영장"'}><div class="pool-base"><img src="${currentPage === "garden" ? yardLandscape : poolLandscape}" alt="" draggable="false"></div>${e.map((r) => `<button class="placed ${selectedPlacementId === r.uid && editingGarden ? "selected" : ""}" data-placement="${r.uid}" style="left:${r.x}%;top:${r.y}%;--rotation:${r.rotation}deg;--scale:${r.scale}" aria-label="${escapeHtml(findDecor(r.decor).name)}${t ? " 선택하고 이동" : ""}" ${t ? "" : 'tabindex="-1"'}>${artwork(findDecor(r.decor).art)}</button>`).join("")}</div>`;
 }
 function rememberCamera(e) {
   if (
