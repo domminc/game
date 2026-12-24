@@ -2174,7 +2174,7 @@ button {
   }
 }
 .world {
-  aspect-ratio: 16/10;
+  aspect-ratio: 2/1;
 }
 :root[data-page="garden"] .shell {
   max-width: 1320px;
@@ -2240,8 +2240,8 @@ button {
 }
 .garden-viewport > .world {
   width: 100%;
-  min-width: 900px;
-  aspect-ratio: 12/5;
+  min-width: 0;
+  aspect-ratio: 2/1;
   border-radius: 0;
   background: #f9f2df;
   overflow: visible;
@@ -2258,6 +2258,7 @@ button {
   gap: 14px;
   margin-top: 12px;
 }
+.pool-pan-tools[hidden] { display: none; }
 .pool-pan-tools p {
   font-size: 13px;
   color: var(--muted);

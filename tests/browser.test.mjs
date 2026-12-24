@@ -64,6 +64,15 @@ test("built game keeps progress, the star gift, shop and garden usable", { timeo
     await page.locator("[data-placement]").waitFor();
     assert.equal((await saved()).placements[0].decor, "flower");
     assert.equal((await saved()).inventory.duckFloat, 1);
+    const scene = page.locator("#garden-stage");
+    const background = await scene.locator(".pool-base img").getAttribute("src");
+    const layout = () => scene.locator("[data-placement]").evaluateAll(items =>
+      items.map(item => [item.dataset.placement, item.style.left, item.style.top]));
+    const gardenLayout = await layout();
+    assert.ok(await page.locator(".garden-viewport").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.locator('.bottom-nav [data-page="home"]').click();
+    assert.equal(await scene.locator(".pool-base img").getAttribute("src"), background);
+    assert.deepEqual(await layout(), gardenLayout);
     assert.deepEqual(errors, []);
   } finally {
     try {
