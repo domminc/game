@@ -7,7 +7,11 @@
 - `assets/index-YnSr_j3d.js`
 - `assets/index-D_ei5na6.css`
 
-JavaScript의 공개 소스맵 URL은 404를 반환했다. 이 디렉터리의 압축된 JavaScript는 원본 TypeScript가 아니다. 이 백업만으로 서버 기능을 재배포할 수는 없다.
+JavaScript의 공개 소스맵 URL은 404를 반환했다. 이 디렉터리의 압축된 JavaScript는 원본 TypeScript가 아니다. Cloudflare 인증 후 현재 배포된 Workers 서버 번들과 소스맵도 받았다.
+
+- `recovered-worker/index.js`와 `index.js.map`: Cloudflare에서 내려받은 파일
+- `src/`와 `worker/`: 소스맵에서 그대로 추출한 자체 TypeScript 7개
+- `wrangler.recovered.json`: 배포 설정을 바탕으로 작성했다. Wrangler 모의 배포에서 번들과 Assets, 분당 120건의 요청 제한 바인딩을 확인했다.
 
 ## 아직 확보하지 못한 원본
 
@@ -15,8 +19,8 @@ JavaScript의 공개 소스맵 URL은 404를 반환했다. 이 디렉터리의 �
 
 원본 패키지나 이전 작업 환경을 복구한 뒤 다음 파일을 추가해야 한다.
 
-- `src/`의 TypeScript 원본과 SVG 제작 코드
-- `worker/`의 API와 별도 서버 설정용 코드
+- 서버 소스맵에 없는 프런트엔드 TypeScript와 SVG 제작 코드
+- 서버 소스맵에 없는 별도 서버 설정용 코드
 - `db/`의 PostgreSQL 스키마와 미적용 결제 원장 설계
 - `scripts/`의 게임·꾸미기·상점 브라우저 검사
 - `public/`, `design/` 및 원래의 `index.html`
@@ -36,7 +40,7 @@ JavaScript의 공개 소스맵 URL은 404를 반환했다. 이 디렉터리의 �
 - 넓은 수영장에 친구·장식을 직접 배치한다. 마우스·터치 드래그, 가로 탐색, 경계 이동, 배치 저장을 지원한다.
 - 코인 충전 상품 3종은 예정 가격을 보여 주는 비활성 미리보기다. 실제 결제·지급은 구현 완료된 상태가 아니다. 결제사, 서버 저장, 구매자 계정·복구 연결이 필요하다.
 - Pretendard 다이나믹 서브셋을 사용한다.
-- 마지막으로 기록된 Workers 버전: `bfd6f88e-c7ad-432a-a085-2c8cf6f8095c`. 이 값은 이전 배포 기록이며 이번 백업 과정에서 Cloudflare 관리 API로 재검증하지 않았다.
+- 마지막으로 기록된 Workers 버전: `bfd6f88e-c7ad-432a-a085-2c8cf6f8095c`. 이 값은 이전 배포 기록이다. 이번 회수는 Cloudflare 관리 API의 현재 스크립트 응답을 사용했다.
 - 이전 원본에서 단위·서버 검사 26개, 빌드, Chromium·WebKit 상점·보상 검사가 통과한 기록이 있다. 현재 원본이 없어 이 검사를 재실행할 수 없다.
 
 이번 GitHub 백업은 공개 서비스의 코드·DB·사용자 저장 기록을 변경하지 않는다.
