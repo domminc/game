@@ -723,8 +723,12 @@ main {
   gap: 12px;
   margin-top: auto;
 }
-.sheet-actions .button {
+/* 한 장짜리 화면의 버튼은 위아래 모두 같은 크기로 맞춘다. */
+.sheet-actions .button,
+.sheet-actions .button.big {
   width: 100%;
+  min-height: 60px;
+  font-size: 22px;
 }
 
 /* 우리 정원 */
